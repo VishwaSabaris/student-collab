@@ -34,3 +34,6 @@ Thumbs.db
 # Test and coverage output
 htmlcov/
 .coverage
+
+# Python packaging artifacts
+*.egg-info/

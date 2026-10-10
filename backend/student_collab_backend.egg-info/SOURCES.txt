@@ -1,9 +1,0 @@
-pyproject.toml
-app/__init__.py
-app/database.py
-app/main.py
-student_collab_backend.egg-info/PKG-INFO
-student_collab_backend.egg-info/SOURCES.txt
-student_collab_backend.egg-info/dependency_links.txt
-student_collab_backend.egg-info/requires.txt
-student_collab_backend.egg-info/top_level.txt
