@@ -2,22 +2,24 @@ import sys
 from logging.config import fileConfig
 from pathlib import Path
 
-from alembic import context
 from dotenv import load_dotenv
 from sqlalchemy import engine_from_config, pool
+
+from alembic import context
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT / "backend"))
 load_dotenv(PROJECT_ROOT / ".env")
 
-from app.database import Base, engine
+from app import models
+from app.database import engine
 
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-target_metadata = Base.metadata
+target_metadata = models.User.metadata
 
 # Build the URL from environment settings without writing credentials to alembic.ini.
 url = engine.url.render_as_string(hide_password=False)
