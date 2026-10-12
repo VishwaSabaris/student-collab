@@ -4,6 +4,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import engine
 from app.routers.auth import router as auth_router
+from app.routers.hackathons import router as hackathons_router
 from app.routers.learning_interests import router as learning_interests_router
 from app.routers.profiles import router as profiles_router
 from app.routers.projects import router as projects_router
@@ -22,6 +23,7 @@ app.include_router(profiles_router)
 app.include_router(projects_router)
 app.include_router(learning_interests_router)
 app.include_router(skills_router)
+app.include_router(hackathons_router)
 app.include_router(auth_router)
 
 

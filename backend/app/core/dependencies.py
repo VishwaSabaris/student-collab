@@ -44,3 +44,15 @@ def get_current_user(
         raise unauthorized
 
     return user
+
+def get_current_admin(
+    current_user: User = Depends(get_current_user),  # noqa: B008
+) -> User:
+    """Require an authenticated user with administrator privileges."""
+    if not current_user.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrator privileges required.",
+        )
+
+    return current_user
