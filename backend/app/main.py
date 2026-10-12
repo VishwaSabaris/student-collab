@@ -3,6 +3,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import engine
+from app.routers.auth import router as auth_router
 from app.routers.profiles import router as profiles_router
 
 app = FastAPI(
@@ -15,7 +16,7 @@ app = FastAPI(
 )
 
 app.include_router(profiles_router)
-
+app.include_router(auth_router)
 
 @app.get("/", tags=["Root"])
 def root() -> dict[str, str]:
