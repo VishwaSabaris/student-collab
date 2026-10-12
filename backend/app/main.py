@@ -3,6 +3,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import engine
+from app.routers.profiles import router as profiles_router
 
 app = FastAPI(
     title="Student Collab API",
@@ -12,6 +13,8 @@ app = FastAPI(
     ),
     version="0.1.0",
 )
+
+app.include_router(profiles_router)
 
 
 @app.get("/", tags=["Root"])
