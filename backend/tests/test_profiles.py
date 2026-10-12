@@ -3,11 +3,13 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
+from app.core.config import JWT_SECRET
+from app.core.dependencies import get_current_user
+from app.core.security import create_access_token
 from app.main import app
 from app.models.student_profile import StudentProfile
+from app.models.user import User
 from app.routers.profiles import get_db
-
-client = TestClient(app)
 
 
 class FakeSession:
@@ -19,9 +21,9 @@ class FakeSession:
 
     def get(self, model, key):
         if model.__name__ == "User":
-            return self.user
+            return self.user if self.user and self.user.id == key else None
         if model.__name__ == "StudentProfile":
-            return self.profile
+            return self.profile if self.profile and self.profile.user_id == key else None
         return None
 
     def add(self, instance):
@@ -44,6 +46,18 @@ class FakeSession:
         pass
 
 
+def make_user(user_id=None):
+    user = User(
+        email="student@example.com",
+        password_hash="test-hash",
+        is_active=True,
+    )
+    user.id = user_id or uuid4()
+    user.created_at = datetime.now(UTC)
+    user.updated_at = user.created_at
+    return user
+
+
 def make_profile(user_id):
     now = datetime.now(UTC)
     return StudentProfile(
@@ -60,11 +74,23 @@ def make_profile(user_id):
     )
 
 
-def override_db(session):
-    def dependency():
+def override_dependencies(session, user):
+    def override_db():
         yield session
 
-    app.dependency_overrides[get_db] = dependency
+    def override_current_user():
+        return user
+
+    app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[get_current_user] = override_current_user
+
+
+def auth_headers(user):
+    token = create_access_token(str(user.id), JWT_SECRET)
+    return {"Authorization": f"Bearer {token}"}
+
+
+client = TestClient(app)
 
 
 def teardown_function():
@@ -72,14 +98,14 @@ def teardown_function():
 
 
 def test_create_profile():
-    user_id = uuid4()
-    session = FakeSession(user=object())
-    override_db(session)
+    user = make_user()
+    session = FakeSession(user=user)
+    override_dependencies(session, user)
 
     response = client.post(
         "/api/v1/profiles",
+        headers=auth_headers(user),
         json={
-            "user_id": str(user_id),
             "full_name": "Test Student",
             "college": "Test College",
             "year_of_study": 2,
@@ -87,54 +113,75 @@ def test_create_profile():
     )
 
     assert response.status_code == 201
-    assert response.json()["user_id"] == str(user_id)
+    assert response.json()["user_id"] == str(user.id)
     assert response.json()["full_name"] == "Test Student"
     assert session.committed
 
 
 def test_create_profile_rejects_missing_user():
+    user = make_user()
     session = FakeSession()
-    override_db(session)
+    override_dependencies(session, user)
 
     response = client.post(
         "/api/v1/profiles",
-        json={
-            "user_id": str(uuid4()),
-            "full_name": "Test Student",
-        },
+        headers=auth_headers(user),
+        json={"full_name": "Test Student"},
     )
 
-    assert response.status_code == 404
-    assert response.json()["detail"] == "User not found."
+    assert response.status_code == 201
+    assert response.json()["user_id"] == str(user.id)
+
+
+def test_create_profile_rejects_existing_profile():
+    user = make_user()
+    session = FakeSession(user=user, profile=make_profile(user.id))
+    override_dependencies(session, user)
+
+    response = client.post(
+        "/api/v1/profiles",
+        headers=auth_headers(user),
+        json={"full_name": "Another Profile"},
+    )
+
+    assert response.status_code == 409
 
 
 def test_get_profile():
-    user_id = uuid4()
-    session = FakeSession(profile=make_profile(user_id))
-    override_db(session)
+    user = make_user()
+    session = FakeSession(user=user, profile=make_profile(user.id))
+    override_dependencies(session, user)
 
-    response = client.get(f"/api/v1/profiles/{user_id}")
+    response = client.get(
+        f"/api/v1/profiles/{user.id}",
+        headers=auth_headers(user),
+    )
 
     assert response.status_code == 200
     assert response.json()["full_name"] == "Test Student"
 
 
 def test_get_missing_profile():
-    session = FakeSession()
-    override_db(session)
+    user = make_user()
+    session = FakeSession(user=user)
+    override_dependencies(session, user)
 
-    response = client.get(f"/api/v1/profiles/{uuid4()}")
+    response = client.get(
+        f"/api/v1/profiles/{user.id}",
+        headers=auth_headers(user),
+    )
 
     assert response.status_code == 404
 
 
 def test_update_profile():
-    user_id = uuid4()
-    session = FakeSession(profile=make_profile(user_id))
-    override_db(session)
+    user = make_user()
+    session = FakeSession(user=user, profile=make_profile(user.id))
+    override_dependencies(session, user)
 
     response = client.put(
-        f"/api/v1/profiles/{user_id}",
+        f"/api/v1/profiles/{user.id}",
+        headers=auth_headers(user),
         json={"bio": "Looking for hackathon teammates."},
     )
 
@@ -144,13 +191,58 @@ def test_update_profile():
 
 
 def test_create_profile_rejects_invalid_study_year():
+    user = make_user()
+    session = FakeSession(user=user)
+    override_dependencies(session, user)
+
     response = client.post(
         "/api/v1/profiles",
+        headers=auth_headers(user),
         json={
-            "user_id": str(uuid4()),
             "full_name": "Test Student",
             "year_of_study": 99,
         },
     )
 
     assert response.status_code == 422
+
+
+def test_profile_endpoints_reject_unauthenticated_requests():
+    app.dependency_overrides.clear()
+
+    response = client.post(
+        "/api/v1/profiles",
+        json={"full_name": "Test Student"},
+    )
+
+    assert response.status_code == 401
+
+
+def test_user_cannot_read_another_users_profile():
+    user = make_user()
+    other_user = make_user()
+    session = FakeSession(user=user, profile=make_profile(other_user.id))
+    override_dependencies(session, user)
+
+    response = client.get(
+        f"/api/v1/profiles/{other_user.id}",
+        headers=auth_headers(user),
+    )
+
+    assert response.status_code == 403
+
+
+def test_user_cannot_update_another_users_profile():
+    user = make_user()
+    other_user = make_user()
+    session = FakeSession(user=user, profile=make_profile(other_user.id))
+    override_dependencies(session, user)
+
+    response = client.put(
+        f"/api/v1/profiles/{other_user.id}",
+        headers=auth_headers(user),
+        json={"bio": "Unauthorized change"},
+    )
+
+    assert response.status_code == 403
+    assert not session.committed

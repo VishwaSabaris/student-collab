@@ -5,7 +5,6 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 
 class ProfileCreate(BaseModel):
-    user_id: UUID
     full_name: str = Field(min_length=1, max_length=150)
     college: str | None = Field(default=None, max_length=200)
     department: str | None = Field(default=None, max_length=150)

@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.dependencies import get_current_user
 from app.database import SessionLocal
 from app.models.student_profile import StudentProfile
 from app.models.user import User
@@ -26,27 +27,18 @@ def get_db() -> Generator[Session, None, None]:
 def create_profile(
     payload: ProfileCreate,
     db: Session = Depends(get_db),  # noqa: B008
+    current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> StudentProfile:
-    user = db.get(User, payload.user_id)
-    if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found.",
-        )
-
-    existing_profile = db.get(StudentProfile, payload.user_id)
+    existing_profile = db.get(StudentProfile, current_user.id)
     if existing_profile is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="A profile already exists for this user.",
         )
 
-    profile_data = payload.model_dump(
-        exclude={"user_id"},
-        mode="json",
-    )
+    profile_data = payload.model_dump(mode="json")
     profile = StudentProfile(
-        user_id=payload.user_id,
+        user_id=current_user.id,
         **profile_data,
     )
     db.add(profile)
@@ -68,8 +60,15 @@ def create_profile(
 def get_profile(
     user_id: UUID,
     db: Session = Depends(get_db),  # noqa: B008
+    current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> StudentProfile:
-    profile = db.get(StudentProfile, user_id)
+    if user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only access your own profile.",
+        )
+
+    profile = db.get(StudentProfile, current_user.id)
     if profile is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -83,8 +82,15 @@ def update_profile(
     user_id: UUID,
     payload: ProfileUpdate,
     db: Session = Depends(get_db),  # noqa: B008
+    current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> StudentProfile:
-    profile = db.get(StudentProfile, user_id)
+    if user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only update your own profile.",
+        )
+
+    profile = db.get(StudentProfile, current_user.id)
     if profile is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
