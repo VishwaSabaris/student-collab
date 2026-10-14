@@ -1,3 +1,4 @@
+
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -23,11 +24,13 @@ def get_owned_project(
             StudentProject.user_id == user_id,
         )
     )
+
     if project is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Project not found.",
         )
+
     return project
 
 
@@ -41,13 +44,21 @@ def create_project(
     db: Session = Depends(get_db),  # noqa: B008
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> StudentProject:
+    data = payload.model_dump()
+
+    for field in ("github_url", "live_url"):
+        if data.get(field) is not None:
+            data[field] = str(data[field])
+
     project = StudentProject(
         user_id=current_user.id,
-        **payload.model_dump(),
+        **data,
     )
+
     db.add(project)
     db.commit()
     db.refresh(project)
+
     return project
 
 
@@ -61,6 +72,7 @@ def list_projects(
         .where(StudentProject.user_id == current_user.id)
         .order_by(StudentProject.created_at.desc())
     )
+
     return list(db.scalars(statement).all())
 
 
@@ -84,9 +96,13 @@ def update_project(
 
     if not updates:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Provide at least one field to update.",
         )
+
+    for field in ("github_url", "live_url"):
+        if updates.get(field) is not None:
+            updates[field] = str(updates[field])
 
     project = get_owned_project(db, project_id, current_user.id)
 
@@ -95,6 +111,7 @@ def update_project(
 
     db.commit()
     db.refresh(project)
+
     return project
 
 
@@ -105,5 +122,6 @@ def delete_project(
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> None:
     project = get_owned_project(db, project_id, current_user.id)
+
     db.delete(project)
     db.commit()

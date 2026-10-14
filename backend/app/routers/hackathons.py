@@ -22,11 +22,13 @@ router = APIRouter(prefix="/api/v1/hackathons", tags=["Hackathons"])
 
 def get_hackathon_or_404(db: Session, hackathon_id: UUID) -> Hackathon:
     hackathon = db.get(Hackathon, hackathon_id)
+
     if hackathon is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Hackathon not found.",
         )
+
     return hackathon
 
 
@@ -39,6 +41,31 @@ def commit_or_conflict(db: Session) -> None:
             status_code=status.HTTP_409_CONFLICT,
             detail="A hackathon with conflicting data already exists.",
         ) from None
+
+
+def validate_event_dates(
+    event_start: datetime | None,
+    event_end: datetime | None,
+) -> None:
+    if event_start is None or event_end is None:
+        return
+
+    def comparable_datetime(value: datetime) -> datetime:
+        # SQLite may return timezone-aware database values as naive.
+        # Treat naive timestamps as UTC for consistent comparison.
+        if value.tzinfo is None or value.utcoffset() is None:
+            return value.replace(tzinfo=UTC)
+
+        return value.astimezone(UTC)
+
+    start = comparable_datetime(event_start)
+    end = comparable_datetime(event_end)
+
+    if end < start:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Event end cannot be before event start.",
+        )
 
 
 @router.get("", response_model=HackathonListResponse)
@@ -54,31 +81,31 @@ def list_hackathons(
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),  # noqa: B008
 ) -> HackathonListResponse:
-    if platform is not None and platform not in {
-        "devpost", "unstop", "other", "manual"
-    }:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Unsupported platform filter.",
-        )
+    if platform is not None:
+        platform = platform.strip().lower()
+        if platform not in {"devpost", "unstop", "other", "manual"}:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Unsupported platform filter.",
+            )
 
-    if mode is not None and mode not in {
-        "online", "offline", "hybrid", "unknown"
-    }:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Unsupported mode filter.",
-        )
+    if mode is not None:
+        mode = mode.strip().lower()
+        if mode not in {"online", "offline", "hybrid", "unknown"}:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Unsupported mode filter.",
+            )
 
     if sort_by not in {"deadline", "title", "created_at"}:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="sort_by must be deadline, title, or created_at.",
         )
 
     if sort_order not in {"asc", "desc"}:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="sort_order must be asc or desc.",
         )
 
@@ -119,6 +146,7 @@ def list_hackathons(
         "title": Hackathon.title,
         "created_at": Hackathon.created_at,
     }[sort_by]
+
     sort_expression = (
         sort_column.asc() if sort_order == "asc" else sort_column.desc()
     )
@@ -153,13 +181,26 @@ def create_hackathon(
     admin: User = Depends(get_current_admin),  # noqa: B008
 ) -> Hackathon:
     data = payload.model_dump()
+
+    for field in ("source_url", "application_url"):
+        if data.get(field) is not None:
+            data[field] = str(data[field])
+
+    validate_event_dates(
+        data.get("event_start"),
+        data.get("event_end"),
+    )
+
     hackathon = Hackathon(
         **data,
+        status="draft",
         created_by=admin.id,
     )
+
     db.add(hackathon)
     commit_or_conflict(db)
     db.refresh(hackathon)
+
     return hackathon
 
 
@@ -174,30 +215,40 @@ def update_hackathon(
 
     if not data:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Provide at least one field to update.",
         )
 
-    # Lifecycle transitions use the dedicated publish/archive endpoints.
     if "status" in data:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Use the publish or archive endpoint to change status.",
         )
 
     for field in ("title", "platform", "application_url", "mode"):
         if field in data and data[field] is None:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=f"{field} cannot be null.",
             )
 
+    for field in ("source_url", "application_url"):
+        if data.get(field) is not None:
+            data[field] = str(data[field])
+
     hackathon = get_hackathon_or_404(db, hackathon_id)
+
+    event_start = data.get("event_start", hackathon.event_start)
+    event_end = data.get("event_end", hackathon.event_end)
+
+    validate_event_dates(event_start, event_end)
+
     for field, value in data.items():
         setattr(hackathon, field, value)
 
     commit_or_conflict(db)
     db.refresh(hackathon)
+
     return hackathon
 
 
@@ -219,8 +270,10 @@ def publish_hackathon(
         )
 
     hackathon.status = "published"
+
     commit_or_conflict(db)
     db.refresh(hackathon)
+
     return hackathon
 
 
@@ -235,8 +288,10 @@ def archive_hackathon(
 ) -> Hackathon:
     hackathon = get_hackathon_or_404(db, hackathon_id)
     hackathon.status = "archived"
+
     commit_or_conflict(db)
     db.refresh(hackathon)
+
     return hackathon
 
 
@@ -250,6 +305,8 @@ def delete_hackathon(
     _admin: User = Depends(get_current_admin),  # noqa: B008
 ) -> Response:
     hackathon = get_hackathon_or_404(db, hackathon_id)
+
     db.delete(hackathon)
     commit_or_conflict(db)
+
     return Response(status_code=status.HTTP_204_NO_CONTENT)
