@@ -1,4 +1,3 @@
-
 from collections.abc import Generator
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
@@ -95,7 +94,6 @@ def create_payload() -> dict:
         "source_url": "https://example.com/hackathon-source",
         "application_url": "https://example.com/apply",
         "mode": "online",
-        "status": "draft",
     }
 
 
@@ -107,6 +105,8 @@ def create_draft(client: TestClient, token: str) -> str:
     )
 
     assert response.status_code == 201, response.text
+    assert response.json()["status"] == "draft"
+
     return response.json()["id"]
 
 
@@ -138,6 +138,43 @@ def test_regular_user_cannot_create_hackathon(admin_client):
     assert response.json()["detail"] == (
         "Administrator privileges required."
     )
+
+
+def test_admin_can_create_draft(admin_client):
+    client, session_factory = admin_client
+    token = add_user_and_get_token(
+        session_factory,
+        is_admin=True,
+    )
+
+    response = client.post(
+        "/api/v1/hackathons",
+        json=create_payload(),
+        headers=auth_headers(token),
+    )
+
+    assert response.status_code == 201, response.text
+    assert response.json()["status"] == "draft"
+    assert response.json()["created_by"] is not None
+
+
+def test_admin_cannot_create_published_hackathon(admin_client):
+    client, session_factory = admin_client
+    token = add_user_and_get_token(
+        session_factory,
+        is_admin=True,
+    )
+
+    payload = create_payload()
+    payload["status"] = "published"
+
+    response = client.post(
+        "/api/v1/hackathons",
+        json=payload,
+        headers=auth_headers(token),
+    )
+
+    assert response.status_code == 422
 
 
 def test_admin_can_delete_hackathon(admin_client):
@@ -194,6 +231,28 @@ def test_admin_can_publish_draft(admin_client):
     assert response.json()["status"] == "published"
 
 
+def test_admin_cannot_publish_archived_hackathon(admin_client):
+    client, session_factory = admin_client
+    token = add_user_and_get_token(
+        session_factory,
+        is_admin=True,
+    )
+    hackathon_id = create_draft(client, token)
+
+    archive_response = client.patch(
+        f"/api/v1/hackathons/{hackathon_id}/archive",
+        headers=auth_headers(token),
+    )
+    assert archive_response.status_code == 200
+
+    response = client.patch(
+        f"/api/v1/hackathons/{hackathon_id}/publish",
+        headers=auth_headers(token),
+    )
+
+    assert response.status_code == 409
+
+
 def test_admin_can_archive_hackathon(admin_client):
     client, session_factory = admin_client
     token = add_user_and_get_token(
@@ -233,3 +292,70 @@ def test_regular_user_cannot_publish_hackathon(admin_client):
     assert response.json()["detail"] == (
         "Administrator privileges required."
     )
+
+
+def test_admin_cannot_update_status_directly(admin_client):
+    client, session_factory = admin_client
+    token = add_user_and_get_token(
+        session_factory,
+        is_admin=True,
+    )
+    hackathon_id = create_draft(client, token)
+
+    response = client.patch(
+        f"/api/v1/hackathons/{hackathon_id}",
+        json={"status": "published"},
+        headers=auth_headers(token),
+    )
+
+    assert response.status_code == 422
+    assert "publish or archive endpoint" in response.text
+
+
+def test_admin_cannot_set_event_end_before_start(admin_client):
+    client, session_factory = admin_client
+    token = add_user_and_get_token(
+        session_factory,
+        is_admin=True,
+    )
+    hackathon_id = create_draft(client, token)
+
+    response = client.patch(
+        f"/api/v1/hackathons/{hackathon_id}",
+        json={
+            "event_start": "2026-11-20T10:00:00Z",
+            "event_end": "2026-11-15T10:00:00Z",
+        },
+        headers=auth_headers(token),
+    )
+
+    assert response.status_code == 422
+    assert "Event end cannot be before event start." in response.text
+
+
+def test_admin_cannot_make_existing_event_dates_invalid(admin_client):
+    client, session_factory = admin_client
+    token = add_user_and_get_token(
+        session_factory,
+        is_admin=True,
+    )
+    hackathon_id = create_draft(client, token)
+
+    first_response = client.patch(
+        f"/api/v1/hackathons/{hackathon_id}",
+        json={
+            "event_start": "2026-11-20T10:00:00Z",
+            "event_end": "2026-11-25T10:00:00Z",
+        },
+        headers=auth_headers(token),
+    )
+    assert first_response.status_code == 200, first_response.text
+
+    response = client.patch(
+        f"/api/v1/hackathons/{hackathon_id}",
+        json={"event_end": "2026-11-15T10:00:00Z"},
+        headers=auth_headers(token),
+    )
+
+    assert response.status_code == 422
+    assert "Event end cannot be before event start." in response.text

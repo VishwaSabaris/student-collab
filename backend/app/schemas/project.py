@@ -1,3 +1,4 @@
+
 from datetime import datetime
 from uuid import UUID
 
@@ -19,11 +20,6 @@ class ProjectCreate(BaseModel):
             raise ValueError("This field cannot be blank.")
         return value
 
-    @field_validator("github_url", "live_url")
-    @classmethod
-    def normalize_urls(cls, value: HttpUrl | None) -> str | None:
-        return str(value) if value is not None else None
-
 
 class ProjectUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=120)
@@ -41,11 +37,6 @@ class ProjectUpdate(BaseModel):
         if not value:
             raise ValueError("This field cannot be blank.")
         return value
-
-    @field_validator("github_url", "live_url")
-    @classmethod
-    def normalize_urls(cls, value: HttpUrl | None) -> str | None:
-        return str(value) if value is not None else None
 
 
 class ProjectResponse(BaseModel):

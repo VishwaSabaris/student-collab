@@ -1,7 +1,15 @@
+
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    HttpUrl,
+    field_validator,
+    model_validator,
+)
 
 PLATFORMS = {"devpost", "unstop", "other", "manual"}
 MODES = {"online", "offline", "hybrid", "unknown"}
@@ -9,6 +17,8 @@ STATUSES = {"draft", "published", "archived"}
 
 
 class HackathonCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     title: str = Field(min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=10000)
     platform: str = "manual"
@@ -18,7 +28,6 @@ class HackathonCreate(BaseModel):
     event_start: datetime | None = None
     event_end: datetime | None = None
     mode: str = "unknown"
-    status: str = "draft"
 
     @field_validator("title")
     @classmethod
@@ -36,11 +45,6 @@ class HackathonCreate(BaseModel):
         value = value.strip()
         return value or None
 
-    @field_validator("source_url", "application_url")
-    @classmethod
-    def normalize_urls(cls, value: HttpUrl | None) -> str | None:
-        return str(value) if value is not None else None
-
     @field_validator("platform")
     @classmethod
     def validate_platform(cls, value: str) -> str:
@@ -57,16 +61,25 @@ class HackathonCreate(BaseModel):
             raise ValueError("Unsupported hackathon mode.")
         return value
 
-    @field_validator("status")
-    @classmethod
-    def validate_status(cls, value: str) -> str:
-        value = value.strip().lower()
-        if value not in STATUSES:
-            raise ValueError("Unsupported hackathon status.")
-        return value
+    @model_validator(mode="after")
+    def validate_event_dates(self):
+        if self.event_start is not None and self.event_end is not None:
+            try:
+                if self.event_end < self.event_start:
+                    raise ValueError(
+                        "Event end cannot be before event start."
+                    )
+            except TypeError as exc:
+                raise ValueError(
+                    "Event start and end must use compatible timezones."
+                ) from exc
+
+        return self
 
 
 class HackathonUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     title: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=10000)
     platform: str | None = None
@@ -95,11 +108,6 @@ class HackathonUpdate(BaseModel):
             return value
         value = value.strip()
         return value or None
-
-    @field_validator("source_url", "application_url")
-    @classmethod
-    def normalize_urls(cls, value: HttpUrl | None) -> str | None:
-        return str(value) if value is not None else None
 
     @field_validator("platform")
     @classmethod
