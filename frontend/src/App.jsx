@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 
-const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = (import.meta.env.VITE_API_BASE || "https://hackmate-api-vwp5.onrender.com").replace(/\/$/, "");
+
 
 // 4-Quadrant Skill Matrix Categories
 const PILLARS = {
