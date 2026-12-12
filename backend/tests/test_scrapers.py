@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from datetime import UTC
@@ -51,9 +50,7 @@ def test_parse_devpost_submission_dates():
     assert start is not None and start.month == 8 and start.day == 31
     assert end is not None and end.month == 10 and end.day == 23
 
-    start2, end2 = parse_devpost_submission_dates(
-        "Jul 16, 2026 - Jan 15, 2027"
-    )
+    start2, end2 = parse_devpost_submission_dates("Jul 16, 2026 - Jan 15, 2027")
 
     assert start2 is not None and start2.year == 2026
     assert end2 is not None and end2.year == 2027

@@ -1,4 +1,3 @@
-
 from datetime import datetime
 from uuid import UUID
 
@@ -16,6 +15,7 @@ class UserResponse(BaseModel):
     id: UUID
     email: EmailStr
     is_active: bool
+    is_admin: bool = False
     created_at: datetime
     updated_at: datetime
 
@@ -29,3 +29,16 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     expires_in: int
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetTokenVerifyRequest(BaseModel):
+    token: str = Field(min_length=16, max_length=256)
+
+
+class ResetPasswordConfirmRequest(BaseModel):
+    token: str = Field(min_length=16, max_length=256)
+    new_password: str = Field(min_length=12, max_length=128)

@@ -23,7 +23,9 @@ class FakeSession:
         if model.__name__ == "User":
             return self.user if self.user and self.user.id == key else None
         if model.__name__ == "StudentProfile":
-            return self.profile if self.profile and self.profile.user_id == key else None
+            return (
+                self.profile if self.profile and self.profile.user_id == key else None
+            )
         return None
 
     def add(self, instance):

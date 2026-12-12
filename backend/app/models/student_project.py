@@ -9,9 +9,7 @@ from app.database import Base
 
 class StudentProject(Base):
     __tablename__ = "student_projects"
-    __table_args__ = (
-        Index("ix_student_projects_user_id", "user_id"),
-    )
+    __table_args__ = (Index("ix_student_projects_user_id", "user_id"),)
 
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),

@@ -219,6 +219,7 @@ def test_invalid_status_options_are_rejected(
     db.commit.assert_not_called()
     db.rollback.assert_not_called()
 
+
 def test_duplicate_records_in_same_batch_are_not_inserted_twice(
     valid_record,
 ):

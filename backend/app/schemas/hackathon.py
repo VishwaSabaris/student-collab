@@ -1,4 +1,3 @@
-
 from datetime import datetime
 from uuid import UUID
 
@@ -28,6 +27,10 @@ class HackathonCreate(BaseModel):
     event_start: datetime | None = None
     event_end: datetime | None = None
     mode: str = "unknown"
+    domain: str | None = Field(default=None, max_length=80)
+    category: str | None = Field(default=None, max_length=80)
+    eligibility: str | None = Field(default=None, max_length=120)
+    is_free: bool | None = None
 
     @field_validator("title")
     @classmethod
@@ -66,9 +69,7 @@ class HackathonCreate(BaseModel):
         if self.event_start is not None and self.event_end is not None:
             try:
                 if self.event_end < self.event_start:
-                    raise ValueError(
-                        "Event end cannot be before event start."
-                    )
+                    raise ValueError("Event end cannot be before event start.")
             except TypeError as exc:
                 raise ValueError(
                     "Event start and end must use compatible timezones."
@@ -89,6 +90,10 @@ class HackathonUpdate(BaseModel):
     event_start: datetime | None = None
     event_end: datetime | None = None
     mode: str | None = None
+    domain: str | None = Field(default=None, max_length=80)
+    category: str | None = Field(default=None, max_length=80)
+    eligibility: str | None = Field(default=None, max_length=120)
+    is_free: bool | None = None
     status: str | None = None
 
     @field_validator("title")
@@ -153,10 +158,19 @@ class HackathonResponse(BaseModel):
     event_start: datetime | None
     event_end: datetime | None
     mode: str
+    domain: str | None = None
+    category: str | None = None
+    eligibility: str | None = None
+    is_free: bool | None = None
     status: str
     created_by: UUID | None
     created_at: datetime
     updated_at: datetime
+
+
+class RecommendedHackathonResponse(HackathonResponse):
+    recommendation_reason: str
+    match_score: int
 
 
 class HackathonListResponse(BaseModel):
