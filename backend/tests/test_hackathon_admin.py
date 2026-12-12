@@ -135,9 +135,7 @@ def test_regular_user_cannot_create_hackathon(admin_client):
     )
 
     assert response.status_code == 403
-    assert response.json()["detail"] == (
-        "Administrator privileges required."
-    )
+    assert response.json()["detail"] == ("Administrator privileges required.")
 
 
 def test_admin_can_create_draft(admin_client):
@@ -289,9 +287,7 @@ def test_regular_user_cannot_publish_hackathon(admin_client):
     )
 
     assert response.status_code == 403
-    assert response.json()["detail"] == (
-        "Administrator privileges required."
-    )
+    assert response.json()["detail"] == ("Administrator privileges required.")
 
 
 def test_admin_cannot_update_status_directly(admin_client):

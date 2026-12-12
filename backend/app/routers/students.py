@@ -52,17 +52,13 @@ def discover_students(
         matching_skill_users = select(StudentSkill.user_id).where(
             func.lower(StudentSkill.name).contains(skill.strip().lower())
         )
-        statement = statement.where(
-            StudentProfile.user_id.in_(matching_skill_users)
-        )
+        statement = statement.where(StudentProfile.user_id.in_(matching_skill_users))
 
     if topic and topic.strip():
         matching_topic_users = select(LearningInterest.user_id).where(
             func.lower(LearningInterest.topic).contains(topic.strip().lower())
         )
-        statement = statement.where(
-            StudentProfile.user_id.in_(matching_topic_users)
-        )
+        statement = statement.where(StudentProfile.user_id.in_(matching_topic_users))
 
     count_statement = select(func.count()).select_from(
         statement.order_by(None).subquery()
@@ -73,7 +69,9 @@ def discover_students(
         statement.order_by(
             StudentProfile.full_name.asc(),
             StudentProfile.user_id.asc(),
-        ).limit(limit).offset(offset)
+        )
+        .limit(limit)
+        .offset(offset)
     ).all()
 
     profile_ids = [profile.user_id for profile in profiles]

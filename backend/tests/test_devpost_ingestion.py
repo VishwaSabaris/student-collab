@@ -13,9 +13,7 @@ def test_normalizes_valid_devpost_record():
     assert record is not None
     assert record["title"] == "AI Hackathon"
     assert record["platform"] == "devpost"
-    assert record["source_url"] == (
-        "https://devpost.com/hackathons/example"
-    )
+    assert record["source_url"] == ("https://devpost.com/hackathons/example")
 
 
 def test_rejects_non_devpost_url():
@@ -30,8 +28,6 @@ def test_rejects_non_devpost_url():
 
 
 def test_rejects_missing_title():
-    record = normalize_devpost_record(
-        {"url": "https://devpost.com/hackathons/example"}
-    )
+    record = normalize_devpost_record({"url": "https://devpost.com/hackathons/example"})
 
     assert record is None
