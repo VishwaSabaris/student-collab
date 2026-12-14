@@ -229,7 +229,7 @@ export default function App() {
     mode: "",
     domain: "",
     is_free: "",
-    upcoming_only: false,
+    upcoming_only: true,
     sort_by: "deadline",
   });
   const [selectedHackathon, setSelectedHackathon] = useState(null);
@@ -330,7 +330,7 @@ export default function App() {
   };
 
   const loadHackathons = async (activeJwt = token) => {
-    const params = new URLSearchParams({ limit: "50", sort_by: hackFilters.sort_by });
+    const params = new URLSearchParams({ limit: "100", sort_by: hackFilters.sort_by });
     if (hackFilters.search.trim()) params.set("search", hackFilters.search.trim());
     if (hackFilters.platform) params.set("platform", hackFilters.platform);
     if (hackFilters.mode) params.set("mode", hackFilters.mode);
