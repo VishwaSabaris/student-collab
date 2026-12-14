@@ -1,4 +1,3 @@
-
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -7,14 +6,18 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_admin, get_db
-from app.models.hackathon import Hackathon
+from app.core.dependencies import get_current_admin, get_current_user, get_db
+from app.models.hackathon import Hackathon, SavedHackathon
+from app.models.learning_interest import LearningInterest
+from app.models.student_profile import StudentProfile
+from app.models.student_skill import StudentSkill
 from app.models.user import User
 from app.schemas.hackathon import (
     HackathonCreate,
     HackathonListResponse,
     HackathonResponse,
     HackathonUpdate,
+    RecommendedHackathonResponse,
 )
 
 router = APIRouter(prefix="/api/v1/hackathons", tags=["Hackathons"])
@@ -73,6 +76,10 @@ def list_hackathons(
     search: str | None = Query(default=None, min_length=1, max_length=200),
     platform: str | None = Query(default=None),
     mode: str | None = Query(default=None),
+    domain: str | None = Query(default=None, max_length=80),
+    category: str | None = Query(default=None, max_length=80),
+    eligibility: str | None = Query(default=None, max_length=120),
+    is_free: bool | None = Query(default=None),
     deadline_before: datetime | None = None,
     upcoming_only: bool = Query(default=False),
     sort_by: str = Query(default="deadline"),
@@ -97,10 +104,10 @@ def list_hackathons(
                 detail="Unsupported mode filter.",
             )
 
-    if sort_by not in {"deadline", "title", "created_at"}:
+    if sort_by not in {"deadline", "event_start", "title", "created_at"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="sort_by must be deadline, title, or created_at.",
+            detail="sort_by must be deadline, event_start, title, or created_at.",
         )
 
     if sort_order not in {"asc", "desc"}:
@@ -126,10 +133,22 @@ def list_hackathons(
     if mode is not None:
         statement = statement.where(Hackathon.mode == mode)
 
-    if deadline_before is not None:
+    if domain and domain.strip():
+        statement = statement.where(Hackathon.domain.ilike(f"%{domain.strip()}%"))
+
+    if category and category.strip():
+        statement = statement.where(Hackathon.category.ilike(f"%{category.strip()}%"))
+
+    if eligibility and eligibility.strip():
         statement = statement.where(
-            Hackathon.registration_deadline <= deadline_before
+            Hackathon.eligibility.ilike(f"%{eligibility.strip()}%")
         )
+
+    if is_free is not None:
+        statement = statement.where(Hackathon.is_free.is_(is_free))
+
+    if deadline_before is not None:
+        statement = statement.where(Hackathon.registration_deadline <= deadline_before)
 
     if upcoming_only:
         statement = statement.where(
@@ -143,13 +162,12 @@ def list_hackathons(
 
     sort_column = {
         "deadline": Hackathon.registration_deadline,
+        "event_start": Hackathon.event_start,
         "title": Hackathon.title,
         "created_at": Hackathon.created_at,
     }[sort_by]
 
-    sort_expression = (
-        sort_column.asc() if sort_order == "asc" else sort_column.desc()
-    )
+    sort_expression = sort_column.asc() if sort_order == "asc" else sort_column.desc()
 
     if sort_by == "deadline":
         statement = statement.order_by(
@@ -168,6 +186,141 @@ def list_hackathons(
         limit=limit,
         offset=offset,
     )
+
+
+@router.get("/saved", response_model=list[HackathonResponse])
+def list_saved_hackathons(
+    db: Session = Depends(get_db),  # noqa: B008
+    current_user: User = Depends(get_current_user),  # noqa: B008
+) -> list[Hackathon]:
+    return list(
+        db.scalars(
+            select(Hackathon)
+            .join(SavedHackathon, SavedHackathon.hackathon_id == Hackathon.id)
+            .where(SavedHackathon.user_id == current_user.id)
+            .order_by(SavedHackathon.created_at.desc())
+        ).all()
+    )
+
+
+@router.get("/recommended", response_model=list[RecommendedHackathonResponse])
+def recommend_hackathons(
+    limit: int = Query(default=10, ge=1, le=30),
+    db: Session = Depends(get_db),  # noqa: B008
+    current_user: User = Depends(get_current_user),  # noqa: B008
+) -> list[RecommendedHackathonResponse]:
+    skills = [
+        s.lower()
+        for s in db.scalars(
+            select(StudentSkill.name).where(StudentSkill.user_id == current_user.id)
+        ).all()
+    ]
+    interests = [
+        t.lower()
+        for t in db.scalars(
+            select(LearningInterest.topic).where(
+                LearningInterest.user_id == current_user.id
+            )
+        ).all()
+    ]
+    profile = db.get(StudentProfile, current_user.id)
+    keywords = set(skills + interests)
+    if profile and profile.department:
+        keywords.add(profile.department.lower())
+
+    published = list(
+        db.scalars(
+            select(Hackathon)
+            .where(Hackathon.status == "published")
+            .order_by(Hackathon.registration_deadline.asc())
+        ).all()
+    )
+
+    scored: list[RecommendedHackathonResponse] = []
+    for hack in published:
+        haystack = " ".join(
+            part
+            for part in (
+                hack.title,
+                hack.description or "",
+                hack.domain or "",
+                hack.category or "",
+            )
+            if part
+        ).lower()
+        matched = [kw for kw in keywords if kw and kw in haystack]
+        score = min(100, 45 + len(matched) * 18) if keywords else 50
+        if matched:
+            reason = f"Matches your profile interests/skills: {', '.join(matched[:4])}"
+        elif hack.mode == "online":
+            reason = "Open online hackathon accessible to all student builders"
+        else:
+            reason = "Upcoming published hackathon"
+
+        base = HackathonResponse.model_validate(hack).model_dump()
+        scored.append(
+            RecommendedHackathonResponse(
+                **base,
+                recommendation_reason=reason,
+                match_score=score,
+            )
+        )
+
+    scored.sort(key=lambda h: -h.match_score)
+    return scored[:limit]
+
+
+@router.get("/{hackathon_id}", response_model=HackathonResponse)
+def get_hackathon_detail(
+    hackathon_id: UUID,
+    db: Session = Depends(get_db),  # noqa: B008
+) -> Hackathon:
+    return get_hackathon_or_404(db, hackathon_id)
+
+
+@router.post("/{hackathon_id}/save", status_code=status.HTTP_201_CREATED)
+def save_hackathon(
+    hackathon_id: UUID,
+    db: Session = Depends(get_db),  # noqa: B008
+    current_user: User = Depends(get_current_user),  # noqa: B008
+) -> dict[str, str]:
+    get_hackathon_or_404(db, hackathon_id)
+    existing = db.scalar(
+        select(SavedHackathon).where(
+            SavedHackathon.user_id == current_user.id,
+            SavedHackathon.hackathon_id == hackathon_id,
+        )
+    )
+    if existing is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Hackathon is already saved.",
+        )
+    db.add(SavedHackathon(user_id=current_user.id, hackathon_id=hackathon_id))
+    db.commit()
+    return {"detail": "Hackathon saved."}
+
+
+@router.delete("/{hackathon_id}/save", status_code=status.HTTP_204_NO_CONTENT)
+def unsave_hackathon(
+    hackathon_id: UUID,
+    db: Session = Depends(get_db),  # noqa: B008
+    current_user: User = Depends(get_current_user),  # noqa: B008
+) -> Response:
+    saved = db.scalar(
+        select(SavedHackathon).where(
+            SavedHackathon.user_id == current_user.id,
+            SavedHackathon.hackathon_id == hackathon_id,
+        )
+    )
+    if saved is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Saved hackathon not found.",
+        )
+    db.delete(saved)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post(

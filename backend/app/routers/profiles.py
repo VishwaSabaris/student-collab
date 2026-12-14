@@ -39,6 +39,7 @@ def create_profile(
     profile_data = payload.model_dump(mode="json")
     profile = StudentProfile(
         user_id=current_user.id,
+        linkedin_linked=bool(profile_data.get("linkedin_url")),
         **profile_data,
     )
     db.add(profile)
@@ -106,6 +107,8 @@ def update_profile(
 
     for field, value in updates.items():
         setattr(profile, field, value)
+    if "linkedin_url" in updates:
+        profile.linkedin_linked = bool(profile.linkedin_url)
 
     try:
         db.commit()

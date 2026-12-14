@@ -64,13 +64,9 @@ class FakeSession:
 
     def scalar(self, statement):
         params = statement.compile().params
-        skill_id = next(
-            value for key, value in params.items()
-            if key.startswith("id_")
-        )
+        skill_id = next(value for key, value in params.items() if key.startswith("id_"))
         user_id = next(
-            value for key, value in params.items()
-            if key.startswith("user_id_")
+            value for key, value in params.items() if key.startswith("user_id_")
         )
 
         for skill in self.skills:
@@ -81,8 +77,7 @@ class FakeSession:
     def scalars(self, statement):
         params = statement.compile().params
         user_id = next(
-            value for key, value in params.items()
-            if key.startswith("user_id_")
+            value for key, value in params.items() if key.startswith("user_id_")
         )
 
         items = sorted(
@@ -159,9 +154,7 @@ def test_create_skill():
 
 def test_list_skills_only_returns_current_users_skills():
     client, user, session = setup_client()
-    session.skills.extend(
-        [make_skill(user.id, "Python"), make_skill(uuid4(), "Java")]
-    )
+    session.skills.extend([make_skill(user.id, "Python"), make_skill(uuid4(), "Java")])
 
     response = client.get("/api/v1/skills")
 

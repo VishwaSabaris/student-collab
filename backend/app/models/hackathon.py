@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -65,6 +66,10 @@ class Hackathon(Base):
         default="unknown",
         nullable=False,
     )
+    domain: Mapped[str | None] = mapped_column(String(80))
+    category: Mapped[str | None] = mapped_column(String(80))
+    eligibility: Mapped[str | None] = mapped_column(String(120))
+    is_free: Mapped[bool | None] = mapped_column(Boolean)
     status: Mapped[str] = mapped_column(
         String(20),
         default="draft",
@@ -84,5 +89,38 @@ class Hackathon(Base):
         DateTime(timezone=True),
         server_default=func.now(),
         onupdate=func.now(),
+        nullable=False,
+    )
+
+
+class SavedHackathon(Base):
+    __tablename__ = "saved_hackathons"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "hackathon_id",
+            name="uq_saved_hackathons_user_hackathon",
+        ),
+        Index("ix_saved_hackathons_user_id", "user_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    hackathon_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("hackathons.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
         nullable=False,
     )

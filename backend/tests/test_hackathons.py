@@ -125,9 +125,7 @@ def test_search_filters_hackathons(client):
     assert response.status_code == 200
     data = response.json()
     assert data["total"] == 1
-    assert [item["title"] for item in data["items"]] == [
-        "Student AI Challenge"
-    ]
+    assert [item["title"] for item in data["items"]] == ["Student AI Challenge"]
 
 
 def test_search_matches_description(client):
@@ -173,9 +171,7 @@ def test_platform_filter(client):
     )
 
     assert response.status_code == 200
-    assert [item["title"] for item in response.json()["items"]] == [
-        "Unstop event"
-    ]
+    assert [item["title"] for item in response.json()["items"]] == ["Unstop event"]
 
 
 def test_mode_filter(client):
@@ -194,9 +190,7 @@ def test_mode_filter(client):
     )
 
     assert response.status_code == 200
-    assert [item["title"] for item in response.json()["items"]] == [
-        "Hybrid event"
-    ]
+    assert [item["title"] for item in response.json()["items"]] == ["Hybrid event"]
 
 
 def test_upcoming_only_excludes_past_deadlines(client):
@@ -222,9 +216,7 @@ def test_upcoming_only_excludes_past_deadlines(client):
     )
 
     assert response.status_code == 200
-    assert [item["title"] for item in response.json()["items"]] == [
-        "Future event"
-    ]
+    assert [item["title"] for item in response.json()["items"]] == ["Future event"]
 
 
 @pytest.mark.parametrize(
