@@ -143,7 +143,7 @@ async function fetchAuthenticatedUser(jwt) {
 }
 
 export default function App() {
-  const [theme, setTheme] = useState(() => localStorage.getItem("hm_theme") || "light");
+  const [theme, setTheme] = useState(() => localStorage.getItem("hm_theme") || "dark");
   useEffect(() => {
     localStorage.setItem("hm_theme", theme);
     document.documentElement.setAttribute("data-theme", theme);
