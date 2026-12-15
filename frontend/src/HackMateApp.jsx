@@ -58,7 +58,7 @@ const PILLARS = {
       "react", "vue", "angular", "next", "tailwind", "css", "html",
       "javascript", "typescript", "svelte", "web", "ui",
     ],
-    color: "#0A66C2",
+    color: "#000000",
   },
   backend: {
     title: "Backend & Cloud",
@@ -66,7 +66,7 @@ const PILLARS = {
       "python", "fastapi", "django", "node", "express", "sql", "postgres",
       "mongodb", "docker", "aws", "kubernetes", "go", "java", "devops", "redis",
     ],
-    color: "#004182",
+    color: "#000000",
   },
   ai: {
     title: "AI & Machine Learning",
@@ -74,7 +74,7 @@ const PILLARS = {
       "machine learning", "ml", "ai", "deep learning", "pytorch", "tensorflow",
       "llm", "langchain", "nlp", "computer vision", "pandas", "data science",
     ],
-    color: "#057642",
+    color: "#000000",
   },
   design: {
     title: "Pitch & UI/UX Design",
@@ -82,7 +82,7 @@ const PILLARS = {
       "figma", "ui", "ux", "design", "prototyping", "product",
       "pitching", "presentation", "research", "branding",
     ],
-    color: "#B24020",
+    color: "#000000",
   },
 };
 
@@ -143,12 +143,6 @@ async function fetchAuthenticatedUser(jwt) {
 }
 
 export default function App() {
-  const [theme, setTheme] = useState(() => localStorage.getItem("hm_theme") || "dark");
-  useEffect(() => {
-    localStorage.setItem("hm_theme", theme);
-    document.documentElement.setAttribute("data-theme", theme);
-  }, [theme]);
-
   const [token, setToken] = useState(() => localStorage.getItem("hm_token") || "");
   const [currentUser, setCurrentUser] = useState(null);
   const [sessionLoading, setSessionLoading] = useState(() =>
@@ -1064,8 +1058,6 @@ export default function App() {
         activeTab={tab}
         onSelectTab={setTab}
         currentUser={currentUser}
-        theme={theme}
-        onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
         unreadNotifications={unreadNotifications}
         pendingInvites={pendingReceived.length}
         globalSearch={globalSearch}

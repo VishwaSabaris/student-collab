@@ -17,7 +17,6 @@ Restore into a clean database:
 createdb -h localhost -p 5433 -U student_collab_app student_collab_restored
 pg_restore -h localhost -p 5433 -U student_collab_app -d student_collab_restored --no-owner hackmate_backup_YYYY-MM-DD.dump
 ```
-
 ## 3. Verification Status
 - **Backup configured:** Documented for RDS and `pg_dump`.
 - **Backup created / restored / recovery procedure verified:** **Not yet executed** against a production/pilot RDS snapshot. Run a restore drill into a staging database before pilot launch.

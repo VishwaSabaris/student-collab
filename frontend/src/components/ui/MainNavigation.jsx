@@ -6,10 +6,8 @@ import {
   Home,
   LogOut,
   MessageSquareText,
-  Moon,
   Search,
   ShieldCheck,
-  Sun,
   UserRound,
   Users,
   UsersRound,
@@ -21,8 +19,6 @@ export default function MainNavigation({
   activeTab,
   onSelectTab,
   currentUser,
-  theme,
-  onToggleTheme,
   unreadNotifications = 0,
   pendingInvites = 0,
   globalSearch,
@@ -201,26 +197,6 @@ export default function MainNavigation({
                         <ShieldCheck size={16} strokeWidth={1.75} /> Admin Console
                       </button>
                     )}
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="hm-btn-ghost"
-                      style={{ width: "100%", justifyContent: "flex-start" }}
-                      onClick={() => {
-                        onToggleTheme();
-                        close();
-                      }}
-                    >
-                      {theme === "dark" ? (
-                        <>
-                          <Sun size={16} strokeWidth={1.75} /> Light Mode
-                        </>
-                      ) : (
-                        <>
-                          <Moon size={16} strokeWidth={1.75} /> Dark Mode
-                        </>
-                      )}
-                    </button>
                   </div>
 
                   <div style={{ padding: "6px", borderTop: "1px solid var(--hm-divider)" }}>

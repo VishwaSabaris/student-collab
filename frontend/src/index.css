@@ -1,19 +1,14 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
-
 :root {
-  font-family: "DM Sans", sans-serif;
-  color: #f3f1fa;
-  background: #0b0a12;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: #000000;
+  background: #ffffff;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-optical-sizing: auto;
   font-weight: 400;
   font-size: 14px;
-  font-kerning: normal;
-  color-scheme: dark;
-  font-feature-settings: "ss01" on;
+  color-scheme: light;
 }
 
 * {
@@ -22,25 +17,28 @@
 
 html {
   min-width: 320px;
-  scroll-behavior: smooth;
   scroll-padding-top: 90px;
 }
 
 body {
   min-width: 320px;
   margin: 0;
+  background: #ffffff;
+  color: #000000;
 }
 
 body,
 button,
 input,
-select {
-  font-family: "DM Sans", sans-serif;
+select,
+textarea {
+  font-family: inherit;
 }
 
 button,
 input,
-select {
+select,
+textarea {
   font-size: inherit;
 }
 
@@ -57,17 +55,18 @@ button {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-select:focus-visible {
-  outline: 2px solid #b29bff;
-  outline-offset: 3px;
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #000000;
+  outline-offset: 2px;
 }
 
 a {
-  color: inherit;
+  color: #000000;
   text-decoration: none;
 }
 
 ::selection {
-  color: white;
-  background: #6844c7;
+  color: #ffffff;
+  background: #000000;
 }

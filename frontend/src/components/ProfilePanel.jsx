@@ -269,7 +269,7 @@ export default function ProfilePanel({ token, currentUser, onUserUpdated }) {
             backgroundColor: "var(--hm-primary-dark)",
             backgroundImage: currentUser.cover_image_url
               ? `url(${currentUser.cover_image_url})`
-              : "linear-gradient(120deg, #003B73 0%, #0A66C2 100%)",
+              : "none",
             backgroundSize: "cover",
             backgroundPosition: "center",
           }}

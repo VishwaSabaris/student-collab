@@ -1,48 +1,27 @@
-/* HackMate — LinkedIn-Inspired Design System */
+/* HackMate — Strict Black & White Monochrome Design System */
 
-:root,
-[data-theme="light"] {
+:root {
   --hm-ease: cubic-bezier(0.2, 0, 0, 1);
   --hm-dur-fast: 140ms;
   --hm-dur-med: 180ms;
   --hm-dur-modal: 210ms;
-  --hm-primary: #0A66C2;
-  --hm-primary-hover: #004182;
-  --hm-primary-dark: #003B73;
-  --hm-bg: #F3F2EF;
-  --hm-surface: #F9FAFB;
+  --hm-primary: #000000;
+  --hm-primary-hover: #262626;
+  --hm-primary-dark: #000000;
+  --hm-bg: #FFFFFF;
+  --hm-surface: #F7F7F7;
   --hm-card: #FFFFFF;
-  --hm-text: #191919;
-  --hm-text-secondary: #666666;
-  --hm-text-muted: #8A8A8A;
-  --hm-border: #DADCE0;
-  --hm-divider: #EBEBEB;
-  --hm-success: #057642;
-  --hm-danger: #CC1016;
-  --hm-warning: #B24020;
-  --hm-input-bg: #EEF3F8;
-  --hm-badge-bg: #EDF3F8;
+  --hm-text: #000000;
+  --hm-text-secondary: #525252;
+  --hm-text-muted: #737373;
+  --hm-border: #D4D4D4;
+  --hm-divider: #E5E5E5;
+  --hm-success: #000000;
+  --hm-danger: #000000;
+  --hm-warning: #000000;
+  --hm-input-bg: #FFFFFF;
+  --hm-badge-bg: #F2F2F2;
   --hm-hover-bg: rgba(0, 0, 0, 0.05);
-}
-
-[data-theme="dark"] {
-  --hm-primary: #70B5F9;
-  --hm-primary-hover: #93C5FD;
-  --hm-primary-dark: #3B82F6;
-  --hm-bg: #0D1117;
-  --hm-surface: #1B222C;
-  --hm-card: #161B22;
-  --hm-text: #F0F6FC;
-  --hm-text-secondary: #9EAAB8;
-  --hm-text-muted: #7D8590;
-  --hm-border: #30363D;
-  --hm-divider: #21262D;
-  --hm-success: #3FB950;
-  --hm-danger: #F85149;
-  --hm-warning: #D29922;
-  --hm-input-bg: #0D1117;
-  --hm-badge-bg: rgba(112, 181, 249, 0.14);
-  --hm-hover-bg: rgba(255, 255, 255, 0.06);
 }
 
 *,
@@ -127,7 +106,7 @@ a:hover {
   height: 34px;
   padding: 0 12px 0 32px;
   border-radius: 4px;
-  border: 1px solid transparent;
+  border: 1px solid var(--hm-border);
   background-color: var(--hm-input-bg);
   color: var(--hm-text);
   font-size: 13.5px;
@@ -381,9 +360,9 @@ a:hover {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background-color: var(--hm-card);
-  color: var(--hm-text-secondary);
-  border: 1px solid var(--hm-border);
+  background-color: #FFFFFF;
+  color: #000000;
+  border: 1px solid #000000;
   border-radius: 24px;
   padding: 6px 14px;
   font-size: 14px;
@@ -393,9 +372,9 @@ a:hover {
 }
 
 .hm-btn-secondary:hover:not(:disabled) {
-  background-color: var(--hm-hover-bg);
-  border-color: var(--hm-text-secondary);
-  color: var(--hm-text);
+  background-color: var(--hm-surface);
+  border-color: #000000;
+  color: #000000;
 }
 
 .hm-btn-outline-blue {
@@ -472,8 +451,9 @@ a:hover {
 }
 
 .hm-badge-success {
-  background-color: rgba(5, 118, 66, 0.1);
-  color: var(--hm-success);
+  background-color: var(--hm-surface);
+  color: #000000;
+  border: 1px solid #000000;
 }
 
 /* Inputs */
