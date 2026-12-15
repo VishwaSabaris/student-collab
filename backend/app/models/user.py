@@ -54,6 +54,7 @@ class User(Base):
 
     profile: Mapped["StudentProfile | None"] = relationship(
         back_populates="user",
+        foreign_keys="[StudentProfile.user_id]",
         cascade="all, delete-orphan",
         uselist=False,
     )

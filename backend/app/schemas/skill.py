@@ -21,9 +21,7 @@ class SkillCreate(BaseModel):
     @classmethod
     def validate_category(cls, value: str) -> str:
         if value not in {"technical", "non_technical"}:
-            raise ValueError(
-                "Category must be 'technical' or 'non_technical'."
-            )
+            raise ValueError("Category must be 'technical' or 'non_technical'.")
         return value
 
     @field_validator("proficiency")
@@ -55,9 +53,7 @@ class SkillUpdate(BaseModel):
     @classmethod
     def validate_category(cls, value: str | None) -> str | None:
         if value is not None and value not in {"technical", "non_technical"}:
-            raise ValueError(
-                "Category must be 'technical' or 'non_technical'."
-            )
+            raise ValueError("Category must be 'technical' or 'non_technical'.")
         return value
 
     @field_validator("proficiency")

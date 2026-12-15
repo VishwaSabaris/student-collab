@@ -30,10 +30,7 @@ class FakeSession:
         self.added = instance
 
     def commit(self):
-        if (
-            isinstance(self.added, StudentProject)
-            and self.added not in self.projects
-        ):
+        if isinstance(self.added, StudentProject) and self.added not in self.projects:
             self.projects.append(self.added)
         self.committed = True
 

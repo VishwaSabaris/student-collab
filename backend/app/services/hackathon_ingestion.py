@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import logging
@@ -15,9 +14,7 @@ from app.models.hackathon import Hackathon
 
 logger = logging.getLogger(__name__)
 
-UNSTOP_API_URL = (
-    "https://unstop.com/api/public/opportunity/search-result"
-)
+UNSTOP_API_URL = "https://unstop.com/api/public/opportunity/search-result"
 UNSTOP_BASE_URL = "https://unstop.com"
 
 VALID_PLATFORMS = {"unstop", "devpost"}
@@ -238,14 +235,10 @@ def upsert_hackathons(
     Invalid records are skipped. Database failures roll back the transaction.
     """
     if status not in VALID_STATUSES:
-        raise ValueError(
-            "status must be draft, published, or archived"
-        )
+        raise ValueError("status must be draft, published, or archived")
 
     if publish_existing and status != "published":
-        raise ValueError(
-            "publish_existing requires status='published'"
-        )
+        raise ValueError("publish_existing requires status='published'")
 
     inserted = 0
     updated = 0
@@ -261,9 +254,7 @@ def upsert_hackathons(
             title = record.get("title")
             platform = record.get("platform")
             source_url = validate_record_url(record.get("source_url"))
-            application_url = validate_record_url(
-                record.get("application_url")
-            )
+            application_url = validate_record_url(record.get("application_url"))
 
             if (
                 not isinstance(title, str)
@@ -308,13 +299,9 @@ def upsert_hackathons(
                     registration_deadline.tzinfo is None
                     or registration_deadline.utcoffset() is None
                 ):
-                    registration_deadline = registration_deadline.replace(
-                        tzinfo=UTC
-                    )
+                    registration_deadline = registration_deadline.replace(tzinfo=UTC)
                 else:
-                    registration_deadline = (
-                        registration_deadline.astimezone(UTC)
-                    )
+                    registration_deadline = registration_deadline.astimezone(UTC)
 
             existing = db.scalar(
                 select(Hackathon).where(

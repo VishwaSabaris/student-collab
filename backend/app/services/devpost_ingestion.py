@@ -36,15 +36,11 @@ def normalize_devpost_record(item: dict[str, Any]) -> dict[str, Any] | None:
     if not isinstance(title, str) or not title.strip():
         return None
 
-    source_url = _valid_devpost_url(
-        item.get("url") or item.get("source_url")
-    )
+    source_url = _valid_devpost_url(item.get("url") or item.get("source_url"))
     if not source_url:
         return None
 
-    application_url = _valid_devpost_url(
-        item.get("application_url") or source_url
-    )
+    application_url = _valid_devpost_url(item.get("application_url") or source_url)
     if not application_url:
         return None
 
